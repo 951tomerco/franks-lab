@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<base target="_blank">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Franks lab</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#f2f5f4">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Franks lab">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Hebrew:wght@400;500;600;700&display=swap">
+<style>
+:root{--bg:#f2f5f4;--paper:#fff;--ink:#15262c;--soft:#566870;--line:#d8e0de;--main:#0b6464;--mainsoft:#dcecea;
+--yellow:#f6d24a;--orange:#f4a261;--red:#b3261e;--redsoft:#fbe3e0;--blue:#a9d3ee;--green:#b5dfae;--pink:#f3b6c6;--violet:#cfc0ee}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "IBM Plex Sans Hebrew",Arial,sans-serif;-webkit-text-size-adjust:100%}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0}
+:focus-visible{outline:3px solid var(--main);outline-offset:2px}
+[hidden]{display:none!important}
+#app{max-width:680px;margin:0 auto;min-height:100vh;padding-bottom:96px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:calc(18px + env(safe-area-inset-top)) 16px 10px}
+h1{font-size:24px;line-height:1.2;margin:0;font-weight:700}
+.lab{font-size:14px;color:var(--soft)}
+.btn{min-height:44px;padding:0 18px;border-radius:8px;background:var(--main);color:#fff;font-weight:600}
+.btn.alt{background:var(--mainsoft);color:var(--main)}
+.btn.wide{width:100%}
+.btn:disabled{opacity:.55;cursor:default}
+.quiet{min-height:44px;padding:0 6px;color:var(--main);font-weight:500;font-size:15px}
+.quiet.danger,.btn.danger{color:var(--red)}
+.btn.danger{background:var(--redsoft)}
+main{padding:0 16px}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:14px 16px 6px;margin-bottom:12px}
+.card.pinned{border-color:var(--main)}
+.who{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;font-size:15px}
+.who b{font-weight:600}
+.meta{color:var(--soft);font-size:14px}
+.tape{display:inline-block;padding:0 9px;font-size:13px;line-height:22px;font-weight:600;color:#15262c;white-space:nowrap;
+clip-path:polygon(0 0,100% 0,calc(100% - 3px) 25%,100% 50%,calc(100% - 3px) 75%,100% 100%,0 100%,3px 75%,0 50%,3px 25%)}
+.text{white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0}
+.acts{display:flex;flex-wrap:wrap;gap:0 14px}
+.comments{border-top:1px solid var(--line);margin-top:8px}
+.comment{padding:8px 0;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;font-size:15px}
+.comment+.comment{border-top:1px solid var(--line)}
+.comment span{overflow-wrap:anywhere;white-space:pre-wrap}
+h2{font-size:17px;margin:22px 0 8px;font-weight:600}
+h2:first-child{margin-top:6px}
+.list{background:var(--paper);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px;min-height:56px}
+.row+.row{border-top:1px solid var(--line)}
+.row .grow{flex:1;min-width:0;overflow-wrap:anywhere}
+.row a{color:var(--main);font-weight:600;text-decoration:none;display:flex;align-items:center;min-height:36px}
+.row a:hover{text-decoration:underline}
+.time{min-width:62px;font-weight:600;font-size:15px;font-variant-numeric:tabular-nums}
+.empty{color:var(--soft);padding:26px 8px;text-align:center}
+.seg{display:flex;gap:8px;margin-bottom:12px;overflow-x:auto}
+.seg button{min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:8px;background:var(--paper);white-space:nowrap}
+.seg button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+nav{position:fixed;inset:auto 0 0;background:var(--paper);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav div{display:flex;max-width:680px;margin:0 auto}
+nav button{flex:1;min-height:62px;font-size:13px;color:var(--soft);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;position:relative}
+nav button[aria-current=page]{color:var(--main);font-weight:700}
+nav svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.dot{position:absolute;top:6px;inset-inline-start:calc(50% + 8px);min-width:18px;height:18px;border-radius:9px;background:var(--red);color:#fff;font-size:12px;line-height:18px;font-weight:700;padding:0 5px}
+dialog{border:0;padding:0;width:100%;max-width:680px;margin:auto auto 0;border-radius:16px 16px 0 0;color:var(--ink);background:var(--paper);max-height:92vh}
+dialog::backdrop{background:rgba(21,38,44,.45)}
+dialog form{padding:18px 16px calc(18px + env(safe-area-inset-bottom));display:grid;gap:14px}
+dialog h2{margin:0;font-size:20px}
+label{display:grid;gap:5px;font-weight:500;font-size:15px}
+input:not([type=checkbox]),textarea,select{width:100%;min-width:0;min-height:46px;border:1px solid #9fb0af;border-radius:8px;background:#fff;padding:9px 12px;font-size:16px;font-weight:400}
+textarea{min-height:110px;resize:vertical}
+.check{display:flex;align-items:center;gap:10px;min-height:44px}
+.check input{width:21px;height:21px;accent-color:var(--main);flex:none}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tools{display:flex;align-items:center;gap:8px}
+.icon{width:44px;height:44px;display:grid;place-items:center;color:var(--main);border-radius:8px}
+.icon svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.icon.on svg{fill:var(--yellow)}
+.icon:disabled{opacity:.3;cursor:default}
+.month{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.month h2{margin:0;font-size:18px}
+.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));background:var(--paper);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.grid span.wd{text-align:center;font-size:13px;color:var(--soft);padding:6px 0}
+.day{min-height:54px;padding:4px;border-top:1px solid var(--line);display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0}
+.day:focus-visible{outline-offset:-3px}
+.day i{font-style:normal;font-size:15px;line-height:26px;min-width:26px;text-align:center;border-radius:13px}
+.day.out i{color:#8a999f}
+.day.today i{color:var(--main);font-weight:700;box-shadow:inset 0 0 0 1.5px var(--main)}
+.day.sel{background:var(--mainsoft)}
+.day.sel i{background:var(--main);color:#fff}
+.day em{width:100%;height:5px;border-radius:3px;background:var(--main);font-size:0;font-style:normal}
+.day em.all{background:var(--orange)}
+@media(min-width:620px){.day{min-height:84px}.day em{height:auto;font-size:12px;line-height:18px;padding:0 5px;color:var(--ink);background:var(--blue);text-align:start;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
+.end{display:flex;gap:10px}
+.end .btn:first-child{flex:1}
+.err{color:var(--red);font-weight:500;margin:0}
+#toast{position:fixed;bottom:84px;left:16px;right:16px;max-width:460px;margin:0 auto;background:var(--ink);color:#fff;padding:12px 16px;border-radius:8px;z-index:9}
+.gate{max-width:420px;margin:0 auto;padding:12vh 20px 40px;display:grid;gap:16px}
+.gate h1{font-size:30px}
+.gate p{margin:0;color:var(--soft)}
+.gate form{display:grid;gap:14px}
+.install{background:var(--mainsoft);border-radius:10px;padding:14px 16px;margin-top:20px;display:grid;gap:8px}
+.install p{color:var(--ink)!important;margin:0}
+.code{font-size:22px;font-weight:700;letter-spacing:3px;direction:ltr;unicode-bidi:isolate}
+</style>
+</head>
+<body>
+<div id="app"><p class="empty">Loading…</p></div>
+<dialog id="sheet"></dialog>
+<div id="toast" role="status" hidden></div>
+
+<script>
+const ROLES = { project: ['Research project', '--blue'], msc: ['M.Sc.', '--green'], phd: ['Ph.D.', '--yellow'], postdoc: ['Postdoc', '--orange'], manager: ['Lab Manager', '--pink'], pi: ['PI', '--violet'] };
+const CATS = { dept: 'Department equipment booking', lab: 'Lab equipment booking', protocols: 'Protocols', slides: 'Presentations', other: 'Other links' };
+const STATUS = { open: ['Open', '--yellow'], progress: ['In progress', '--blue'], ordered: ['Ordered', '--violet'], done: ['Done', '--green'] };
+const TABS = {
+  feed: ['Feed', 'M4 5h16v11H9l-5 4z'],
+  calendar: ['Calendar', 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4'],
+  links: ['Links', 'M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1'],
+  reports: ['Reports', 'M12 4 2.5 20h19zM12 10v4M12 17v.1'],
+  team: ['Team', 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 6M18 14a6.5 6.5 0 0 1 3.5 6'],
+};
+const KEY = 'lab-app-token';
+const API = 'https://script.google.com/macros/s/AKfycbw9D9MOlBRiq8hov4oxbmunpx-zOzKCYr6vl9T1QxPNtICgbTCkSB7a-RckVus7lC4Chw/exec';
+const $ = id => document.getElementById(id);
+let S = null, tab = TABS[location.hash.slice(1)] ? location.hash.slice(1) : 'feed', reportFilter = 'open', busy = false, calDay = '', calMonth = null;
+let token = read();
+
+function read() { try { return localStorage.getItem(KEY) || ''; } catch (e) { return ''; } }
+function save(t) { token = t; try { t ? localStorage.setItem(KEY, t) : localStorage.removeItem(KEY); } catch (e) {} }
+
+function el(tag, props, ...kids) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(props || {})) {
+    if (v === undefined || v === null || v === false) continue;
+    if (k.startsWith('on')) n.addEventListener(k.slice(2), v);
+    else if (k === 'class') n.className = v;
+    else if (k === 'value') n.value = v;
+    else n.setAttribute(k, v === true ? '' : v);
+  }
+  n.append(...kids.flat(9).filter(x => x !== null && x !== undefined && x !== false));
+  return n;
+}
+function icon(d) {
+  const ns = 'http://www.w3.org/2000/svg', s = document.createElementNS(ns, 'svg'), p = document.createElementNS(ns, 'path');
+  s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); p.setAttribute('d', d); s.append(p);
+  return s;
+}
+const tape = ([text, color]) => { const t = el('span', { class: 'tape', dir: 'auto' }, text); t.style.background = 'var(' + color + ')'; return t; };
+
+async function call(action, payload) {
+  let r;
+  try {
+    const res = await fetch(API, { method: 'POST', credentials: 'omit', body: JSON.stringify({ action, token, payload: payload || {} }) });
+    r = await res.json();
+  } catch (e) { throw new Error('No response from the server. Check your connection and try again.'); }
+  if (r.ok) return r;
+  if (r.auth) { save(''); S = null; $('sheet').close(); gate('login'); }
+  throw new Error(r.error || 'Something went wrong. Please try again.');
+}
+
+/* ---- Installing and notifications ---- */
+const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const canPush = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+let installEvent = null;
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+  navigator.serviceWorker.addEventListener('message', e => { if (S && TABS[e.data.tab]) { tab = e.data.tab; draw(); refresh(); } });
+}
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvent = e; document.querySelectorAll('.install').forEach(n => n.replaceWith(installBox())); });
+function installBox() {
+  if (standalone) return null;
+  const box = el('div', { class: 'install' });
+  if (ios) box.append(el('b', {}, 'Install on your iPhone'), el('p', {}, 'In Safari, tap Share, then Add to Home Screen. Open the app from the new icon and sign in there.'));
+  else if (installEvent) box.append(el('b', {}, 'Install the app'), el('button', { type: 'button', class: 'btn', onclick: () => installEvent.prompt() }, 'Install'));
+  else if (/Android/.test(navigator.userAgent)) box.append(el('b', {}, 'Install on your phone'), el('p', {}, 'In Chrome, open the menu ⋮ and choose Install app or Add to Home screen.'));
+  else box.hidden = true;
+  return box;
+}
+async function currentEndpoint() {
+  try { const reg = await navigator.serviceWorker.getRegistration(); const sub = await reg.pushManager.getSubscription(); return sub ? sub.endpoint : ''; } catch (e) { return ''; }
+}
+/** Must be called straight from a tap, or iPhone refuses to ask for permission. */
+async function subscribe() {
+  if (await Notification.requestPermission() !== 'granted') return '';
+  const key = Uint8Array.from(atob(S.pushKey.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+  const work = (async () => {
+    const reg = await navigator.serviceWorker.ready;
+    const old = await reg.pushManager.getSubscription();
+    return (old || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key })).endpoint;
+  })();
+  return Promise.race([work, new Promise(done => setTimeout(done, 15000, ''))]);
+}
+function toast(text) {
+  $('toast').textContent = text; $('toast').hidden = false;
+  clearTimeout(toast.t); toast.t = setTimeout(() => { $('toast').hidden = true; }, 4500);
+}
+async function act(action, payload, done) {
+  if (busy) return false;
+  busy = true;
+  try {
+    const r = await call(action, payload);
+    if (r.state) S = r.state;
+    draw();
+    if (r.warning || done) toast(r.warning || done);
+    return true;
+  } catch (e) { toast(e.message); return false; } finally { busy = false; }
+}
+/** כפתור מחיקה: לחיצה ראשונה מבקשת אישור, שנייה מוחקת. */
+function del(action, payload, label) {
+  let armed = false;
+  const b = el('button', { type: 'button', class: 'quiet danger', onclick: async () => {
+    if (!armed) { armed = true; b.textContent = 'Delete? Tap again'; setTimeout(() => { armed = false; b.textContent = label || 'Delete'; }, 3500); return; }
+    b.disabled = true;
+    if (!await act(action, payload, 'Deleted')) b.disabled = false;
+  } }, label || 'Delete');
+  return b;
+}
+
+/* ---- טפסים ---- */
+function input(label, name, props) { return el('label', {}, label, el('input', { name, dir: 'auto', ...props })); }
+function area(label, name, props) { return el('label', {}, label, el('textarea', { name, dir: 'auto', ...props })); }
+function select(label, name, options, value) {
+  const s = el('select', { name }, Object.entries(options).map(([k, v]) => el('option', { value: k }, Array.isArray(v) ? v[0] : v)));
+  if (value) s.value = value;
+  return el('label', {}, label, s);
+}
+function check(label, name, checked) { return el('label', { class: 'check' }, el('input', { type: 'checkbox', name, checked }), label); }
+function values(form) {
+  const out = {};
+  for (const f of form.elements) if (f.name) out[f.name] = f.type === 'checkbox' ? f.checked : f.value;
+  return out;
+}
+function form(kids, button, submit, extra) {
+  const err = el('p', { class: 'err', role: 'alert', hidden: true });
+  const go = el('button', { class: 'btn', type: 'submit' }, button);
+  const f = el('form', { novalidate: true, onsubmit: async e => {
+    e.preventDefault();
+    if (go.disabled) return;
+    err.hidden = true; go.disabled = true; go.textContent = 'One moment…';
+    try { await submit(values(f)); } catch (x) { err.textContent = x.message; err.hidden = false; }
+    go.disabled = false; go.textContent = button;
+  } }, kids, err, el('div', { class: 'end' }, go, extra));
+  return f;
+}
+function sheet(title, kids, button, action, map, done) {
+  const cancel = el('button', { type: 'button', class: 'btn alt', onclick: () => $('sheet').close() }, 'Cancel');
+  const f = form([el('h2', {}, title), kids], button, async v => {
+    const r = await call(action, map ? await map(v) : v);
+    S = r.state; $('sheet').close(); draw(); toast(r.warning || (typeof done === 'function' ? done() : done));
+  }, cancel);
+  $('sheet').replaceChildren(f);
+  $('sheet').showModal();
+  return f;
+}
+
+/* ---- כניסה ---- */
+let labName = '';
+function gate(mode, data) {
+  const kids = [el('div', {}, el('h1', {}, labName || 'Lab app'))];
+  if (mode === 'login') {
+    kids[0].append(el('p', {}, 'Sign in with a code sent to your email. No password needed.'));
+    kids.push(form([input('Email', 'email', { type: 'email', dir: 'ltr', autocomplete: 'email' })], 'Send code',
+      async v => { await call('login', v); gate('code', v); }),
+      el('button', { class: 'btn alt wide', onclick: () => gate('register') }, 'Register'));
+  } else if (mode === 'register') {
+    kids[0].append(el('p', {}, 'After you register, the Lab Manager or PI approves your request.'));
+    kids.push(form([
+      input('Full name', 'name', { autocomplete: 'name' }),
+      input('Email', 'email', { type: 'email', dir: 'ltr', autocomplete: 'email' }),
+      select('Role', 'role', ROLES),
+      input('Lab code', 'labCode', { dir: 'ltr', autocomplete: 'off', autocapitalize: 'characters' }),
+    ], 'Register', async v => { await call('register', v); gate('code', v); }),
+      el('button', { class: 'quiet', onclick: () => gate('login') }, 'I already have an account'));
+  } else {
+    kids[0].append(el('p', {}, 'We sent a 6-digit code to ', el('bdi', {}, data.email), '. If it has not arrived, check your spam folder.'));
+    kids.push(form([input('Code from the email', 'code', { inputmode: 'numeric', autocomplete: 'one-time-code', dir: 'ltr', maxlength: 6 })], 'Sign in',
+      async v => { const r = await call('verify', { email: data.email, code: v.code }); save(r.token); S = r.state; draw(); }),
+      el('button', { class: 'quiet', onclick: () => gate('login') }, 'Back'));
+  }
+  if (mode === 'login') kids.push(installBox());
+  $('app').replaceChildren(el('div', { class: 'gate' }, kids));
+}
+
+/* ---- תאריכים ---- */
+const pad = n => String(n).padStart(2, '0');
+const ymd = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+const fromYmd = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const hm = iso => { const d = new Date(iso); return pad(d.getHours()) + ':' + pad(d.getMinutes()); };
+function dayName(s) {
+  const t = new Date(), tm = new Date(); tm.setDate(t.getDate() + 1);
+  const full = fromYmd(s).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+  return s === ymd(t) ? 'Today, ' + full : s === ymd(tm) ? 'Tomorrow, ' + full : full;
+}
+function ago(iso) {
+  const m = Math.round((Date.now() - new Date(iso)) / 60000);
+  if (m < 1) return 'Just now';
+  if (m < 60) return '' + m + ' min ago';
+  if (m < 1440 && ymd(new Date(iso)) === ymd(new Date())) return 'Today ' + hm(iso);
+  return new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'numeric', year: '2-digit' });
+}
+const monthsAway = d => { const n = new Date(); return (d.getFullYear() - n.getFullYear()) * 12 + d.getMonth() - n.getMonth(); };
+/** The server sends events from 2 months back to 6 months ahead. */
+function showDay(d) {
+  const away = monthsAway(d);
+  if (away < -2 || away > 6) return;
+  calDay = ymd(d); calMonth = new Date(d.getFullYear(), d.getMonth(), 1);
+}
+const person = id => S.people[id] || { name: 'Unknown', role: '' };
+const mine = x => x.userId === S.me.id || S.me.manager;
+function who(id, when) {
+  const p = person(id);
+  return el('div', { class: 'who' }, el('b', {}, p.name), ROLES[p.role] && tape(ROLES[p.role]), when && el('span', { class: 'meta' }, ago(when)));
+}
+
+/* ---- מסכים ---- */
+const VIEWS = {
+  feed: {
+    add: ['New post', () => sheet('New post', [
+      area('What’s new?', 'text', { maxlength: 4000 }),
+      S.me.manager && check('Pin to the top of the feed', 'pinned'),
+      S.me.manager && check('Also email the whole lab', 'email'),
+    ], 'Post', 'addPost', null, 'Posted')],
+    body: () => S.posts.length ? S.posts.map(p => el('article', { class: 'card' + (p.pinned ? ' pinned' : '') },
+      p.pinned && el('div', { class: 'meta' }, 'Pinned'),
+      who(p.userId, p.created), el('div', { class: 'text', dir: 'auto' }, p.text),
+      p.comments.length > 0 && el('div', { class: 'comments' }, p.comments.map(c => el('div', { class: 'comment' },
+        el('span', {}, el('b', {}, person(c.userId).name + ': '), c.text), mine(c) && del('deleteComment', { id: c.id })))),
+      el('div', { class: 'acts' },
+        el('button', { class: 'quiet', onclick: () => sheet('Reply to ' + person(p.userId).name, area('Reply', 'text', { maxlength: 1500 }), 'Send', 'addComment', v => ({ postId: p.id, text: v.text }), 'Reply added') }, 'Reply'),
+        S.me.manager && el('button', { class: 'quiet', onclick: () => act('pinPost', { id: p.id }) }, p.pinned ? 'Unpin' : 'Pin'),
+        mine(p) && del('deletePost', { id: p.id }))))
+      : el('p', { class: 'empty' }, 'No posts yet. Write the first message to the lab.'),
+  },
+
+  calendar: {
+    add: ['New event', () => {
+      const f = sheet('New event', [
+        input('Title', 'title', { maxlength: 120 }),
+        check('All day', 'allDay'),
+        el('div', { class: 'pair' }, input('Date', 'day', { type: 'date', value: calDay || ymd(new Date()) }), input('End date', 'endDay', { type: 'date' })),
+        el('div', { class: 'pair' }, input('From', 'from', { type: 'time', value: '10:00' }), input('To', 'to', { type: 'time', value: '11:00' })),
+        input('Location', 'location', { maxlength: 200 }), area('Details', 'details', { maxlength: 1000 }),
+      ], 'Add to calendar', 'addEvent', v => (v.day && showDay(fromYmd(v.day)), {
+        title: v.title, allDay: v.allDay, details: v.details, location: v.location, startDay: v.day, endDay: v.endDay,
+        start: v.day && v.from ? new Date(v.day + 'T' + v.from).toISOString() : '', end: v.day && v.to ? new Date(v.day + 'T' + v.to).toISOString() : '',
+      }), 'Added to calendar');
+      const sync = () => {
+        const all = f.elements.allDay.checked;
+        f.elements.endDay.parentNode.hidden = !all;
+        f.elements.from.closest('.pair').hidden = all;
+      };
+      f.elements.allDay.addEventListener('change', sync); sync();
+    }],
+    body: () => {
+      if (S.calendarError) return el('p', { class: 'empty' }, 'The calendar did not load. Refresh in a moment.');
+      if (!calDay) showDay(new Date());
+      const days = {}, today = ymd(new Date()), y = calMonth.getFullYear(), m = calMonth.getMonth(), away = monthsAway(calMonth);
+      for (const e of S.events) {
+        const d = fromYmd(e.allDay ? e.startDay : ymd(new Date(e.start)));
+        const last = e.allDay ? e.endDay : ymd(new Date(new Date(e.end) - 1));
+        for (let i = 0; i < 366 && ymd(d) <= last; i++, d.setDate(d.getDate() + 1)) (days[ymd(d)] = days[ymd(d)] || []).push(e);
+      }
+      for (const k in days) days[k].sort((a, b) => (b.allDay ? 1 : 0) - (a.allDay ? 1 : 0) || (a.start < b.start ? -1 : 1));
+      const go = n => { showDay(monthsAway(new Date(y, m + n, 1)) ? new Date(y, m + n, 1) : new Date()); draw(); };
+      const arrow = (n, name, d) => el('button', { class: 'icon', 'aria-label': name, disabled: away + n < -2 || away + n > 6, onclick: () => go(n) }, icon(d));
+      const lead = calMonth.getDay(), size = Math.ceil((lead + new Date(y, m + 1, 0).getDate()) / 7) * 7;
+      const cells = Array.from({ length: size }, (_, i) => {
+        const d = new Date(y, m, 1 - lead + i), k = ymd(d), list = days[k] || [];
+        return el('button', { class: 'day' + (d.getMonth() !== m ? ' out' : '') + (k === today ? ' today' : '') + (k === calDay ? ' sel' : ''),
+          'aria-pressed': String(k === calDay), 'aria-label': dayName(k) + ', events: ' + list.length, onclick: () => { showDay(d); draw(); } },
+          el('i', {}, String(d.getDate())), list.slice(0, 3).map(e => el('em', { class: e.allDay ? 'all' : '' }, e.title)));
+      });
+      const chosen = days[calDay] || [];
+      return [
+        el('div', { class: 'month' }, arrow(-1, 'Previous month', 'M15 5l-7 7 7 7'),
+          el('h2', {}, calMonth.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })), arrow(1, 'Next month', 'M9 5l7 7-7 7')),
+        el('div', { class: 'grid' }, ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(n => el('span', { class: 'wd' }, n)), cells),
+        calDay !== today && el('button', { class: 'quiet', onclick: () => { showDay(new Date()); draw(); } }, 'Back to today'),
+        el('h2', {}, dayName(calDay)),
+        !chosen.length ? el('p', { class: 'meta' }, 'No events on this day.') : el('div', { class: 'list' }, chosen.map(e => el('div', { class: 'row' },
+        el('div', { class: 'time' }, e.allDay ? 'All day' : [hm(e.start), el('div', { class: 'meta' }, 'until ' + hm(e.end))]),
+        el('div', { class: 'grow' }, el('b', {}, e.title),
+          el('div', { class: 'meta' }, [e.allDay && e.endDay !== e.startDay && 'until ' + fromYmd(e.endDay).toLocaleDateString('en-GB', { day: 'numeric', month: 'numeric' }),
+            e.location, e.userId && person(e.userId).name].filter(Boolean).join(' · ')),
+          e.details && el('div', { class: 'meta' }, e.details)),
+        e.userId && mine(e) && del('deleteEvent', { id: e.id }))))].filter(Boolean);
+    },
+  },
+
+  links: {
+    add: ['New link', () => sheet('New link', [
+      select('Type', 'category', S.me.manager ? CATS : { protocols: CATS.protocols }), input('Name', 'title', { maxlength: 100 }),
+      input('URL', 'url', { type: 'url', dir: 'ltr', placeholder: 'https://' }),
+    ], 'Add', 'addLink', null, 'Link added')],
+    body: () => {
+      const out = Object.entries(CATS).map(([k, name]) => {
+        const items = S.links.filter(l => l.category === k);
+        if (!items.length && (k === 'other' || !S.me.manager)) return null;
+        return [el('h2', {}, name), el('div', { class: 'list' }, items.length ? items.map(l => el('div', { class: 'row' },
+          el('div', { class: 'grow' }, el('a', { href: l.url, target: '_blank', rel: 'noopener' }, l.title)),
+          S.me.manager && del('deleteLink', { id: l.id }))) : el('div', { class: 'row meta' }, 'No links yet. Add one with the button above.'))];
+      }).filter(Boolean);
+      return out.length ? out : el('p', { class: 'empty' }, 'The Lab Manager or PI has not added any links yet.');
+    },
+  },
+
+  reports: {
+    add: ['New report', () => sheet('New report', [
+      select('Type', 'kind', { shortage: 'Shortage', fault: 'Fault' }), input('Item or equipment', 'item', { maxlength: 120 }),
+      area('Details', 'details', { maxlength: 2000, placeholder: 'Quantity, catalog no., what happened, where' }), check('Urgent: also email the Lab Manager and PI', 'urgent'),
+    ], 'Send report', 'addReport', null, 'Report sent')],
+    body: () => {
+      const list = S.reports.filter(r => reportFilter === 'done' ? r.status === 'done' : r.status !== 'done');
+      list.sort((a, b) => (b.urgent ? 1 : 0) - (a.urgent ? 1 : 0));
+      return [el('div', { class: 'seg' }, [['open', 'Open'], ['done', 'Done']].map(([k, n]) =>
+        el('button', { 'aria-pressed': String(reportFilter === k), onclick: () => { reportFilter = k; draw(); } }, n))),
+        list.length ? list.map(r => el('article', { class: 'card' },
+          el('div', { class: 'who' }, el('b', {}, (r.kind === 'fault' ? 'Fault: ' : 'Shortage: '), el('bdi', {}, r.item)), tape(STATUS[r.status]),
+            r.urgent && r.status !== 'done' && el('b', { class: 'err' }, 'Urgent')),
+          r.details && el('div', { class: 'text', dir: 'auto' }, r.details),
+          r.note && el('div', { class: 'text' }, el('b', {}, 'Update: '), r.note),
+          el('div', { class: 'meta' }, person(r.userId).name + ' · ' + ago(r.created)),
+          el('div', { class: 'acts' },
+            S.me.manager && el('button', { class: 'quiet', onclick: () => sheet('Update: ' + r.item, [
+              select('Status', 'status', STATUS, r.status), input('Note', 'note', { value: r.note, maxlength: 500 }),
+            ], 'Save', 'updateReport', v => ({ id: r.id, ...v }), 'Updated') }, 'Update status'),
+            S.me.manager && del('deleteReport', { id: r.id }))))
+          : el('p', { class: 'empty' }, reportFilter === 'done' ? 'No completed reports yet.' : 'No open reports.')];
+    },
+  },
+
+  team: {
+    body: () => {
+      const waiting = S.members.filter(m => m.status === 'pending'), active = S.members.filter(m => m.status === 'active');
+      active.sort((a, b) => Object.keys(ROLES).indexOf(b.role) - Object.keys(ROLES).indexOf(a.role) || a.name.localeCompare(b.name, 'en'));
+      const row = m => el('div', { class: 'row' },
+        el('div', { class: 'grow' }, el('div', { class: 'who' }, el('b', {}, m.name), tape(ROLES[m.role]), m.admin && el('span', { class: 'meta' }, 'Admin access')),
+          m.email && el('div', { class: 'meta' }, el('bdi', {}, m.email))),
+        S.me.manager && el('button', { class: 'quiet', onclick: () => editMember(m) }, m.status === 'pending' ? 'Review' : 'Edit'));
+      return [
+        waiting.length > 0 && [el('h2', {}, 'Waiting for approval'), el('div', { class: 'list' }, waiting.map(row))],
+        el('h2', {}, 'Lab members'), el('div', { class: 'list' }, active.map(row)),
+        S.me.manager && [el('h2', {}, 'Invite people'), el('div', { class: 'list' }, el('div', { class: 'row' },
+          el('div', { class: 'grow' }, el('div', { class: 'meta' }, 'Lab code for registration'), el('span', { class: 'code' }, S.labCode)),
+          el('button', { class: 'quiet', onclick: () => act('newLabCode', {}, 'Code changed. The old code no longer works.') }, 'Change code')))],
+        installBox(),
+        el('div', { style: 'margin-top:24px' }, el('button', { class: 'btn alt wide', onclick: async () => {
+          try { await call('logout', { endpoint: await currentEndpoint() }); } catch (e) {} save(''); S = null; gate('login');
+        } }, 'Sign out')),
+      ].flat().filter(Boolean);
+    },
+  },
+};
+
+function editNotify() {
+  const has = k => (S.me.notify || '').split(',').includes(k);
+  let blocked = false;
+  const how = canPush ? 'They pop up on this device, or arrive by email if pop-ups are blocked.'
+    : ios && !standalone ? 'They arrive by email. For pop-ups, add the app to your Home Screen and open it from there.' : 'They arrive by email on this device.';
+  sheet('Notifications', [el('div', { class: 'meta' }, how), el('div', {}, 'Notify me about:'),
+    check('A new post in the feed', 'feed', has('feed')), check('A new shortage or fault report', 'reports', has('reports'))],
+    'Save', 'setNotify', async v => {
+      if (!canPush || !(v.feed || v.reports)) return v;
+      const endpoint = await subscribe().catch(() => '');
+      blocked = !endpoint;
+      return { ...v, endpoint };
+    }, () => blocked ? 'Saved. Pop-ups are blocked on this device, so you will get emails.' : 'Notification settings saved');
+}
+
+function editMember(m) {
+  const pending = m.status === 'pending';
+  const f = sheet(m.name, [
+    m.email && el('div', { class: 'meta' }, el('bdi', {}, m.email)),
+    select('Role', 'role', ROLES, m.role),
+    check('Admin access without being Lab Manager or PI', 'admin', m.admin),
+  ], pending ? 'Approve' : 'Save', 'updateMember', v => ({ id: m.id, role: v.role, admin: v.admin, status: 'active' }), pending ? 'Approved' : 'Updated');
+  if (m.id !== S.me.id) {
+    const b = del('updateMember', { id: m.id, role: m.role, status: 'removed' }, pending ? 'Decline request' : 'Remove from lab');
+    b.addEventListener('click', () => { if (b.disabled) $('sheet').close(); });
+    f.append(b);
+  }
+}
+
+function draw() {
+  if (!S) return gate('login');
+  labName = S.lab; document.title = S.lab;
+  if (S.me.status !== 'active') {
+    $('app').replaceChildren(el('div', { class: 'gate' }, el('h1', {}, 'Waiting for approval'),
+      el('p', {}, 'Your request was sent to the Lab Manager and PI. Once one of them approves it, everything opens here.'),
+      el('button', { class: 'btn', onclick: () => act('state') }, 'Check again')));
+    return;
+  }
+  const v = VIEWS[tab], counts = {
+    team: S.members.filter(m => m.status === 'pending').length,
+    reports: S.me.manager ? S.reports.filter(r => r.status === 'open').length : 0,
+  };
+  const add = v.add && (!v.managerOnly || S.me.manager);
+  $('app').replaceChildren(
+    el('header', {}, el('div', {}, el('div', { class: 'lab' }, S.lab), el('h1', {}, TABS[tab][0])), el('div', { class: 'tools' },
+      el('button', { class: 'icon' + (S.me.notify ? ' on' : ''), 'aria-label': 'Notifications', onclick: editNotify }, icon('M6 17v-6a6 6 0 0 1 12 0v6l1.5 2h-15zM10 21.5h4')),
+      add && el('button', { class: 'btn', onclick: v.add[1] }, v.add[0]))),
+    el('main', {}, [v.body()].flat(3)),
+    el('nav', { 'aria-label': 'Main navigation' }, el('div', {}, Object.entries(TABS).map(([k, [name, d]]) =>
+      el('button', { 'aria-current': k === tab ? 'page' : null, onclick: () => { const same = tab === k; tab = k; draw(); scrollTo(0, 0); if (same) refresh(); } },
+        icon(d), name, counts[k] > 0 && el('span', { class: 'dot' }, String(counts[k])))))));
+}
+
+async function refresh() {
+  if (!token || busy || $('sheet').open) return;
+  try { const r = await call('state'); if (!busy && !$('sheet').open) { S = r.state; draw(); } } catch (e) { if (S) toast(e.message); else if (token) {
+    $('app').replaceChildren(el('div', { class: 'gate' }, el('p', {}, e.message), el('button', { class: 'btn', onclick: refresh }, 'Try again')));
+  } }
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden && S) refresh(); });
+(async () => {
+  if (token) return refresh();
+  try { labName = (await call('info')).lab; } catch (e) {}
+  gate('login');
+})();
+</script>
+</body>
+</html>
