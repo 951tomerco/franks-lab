@@ -103,6 +103,27 @@ textarea{min-height:110px;resize:vertical}
 .gate h1{font-size:30px}
 .gate p{margin:0;color:var(--soft)}
 .gate form{display:grid;gap:14px}
+.dots{display:flex;gap:3px;justify-content:center;flex-wrap:wrap;width:100%;text-decoration:none;font-size:0}
+.dots u,.eq u{width:8px;height:8px;border-radius:50%;background:var(--c);text-decoration:none;flex:none}
+.eq u{width:12px;height:12px}
+.row.eq{padding-block:6px}
+.media{display:grid;gap:6px;margin:10px 0}
+.media.many{grid-template-columns:1fr 1fr}
+.media .pic,.media .video{width:100%;height:240px;border-radius:8px;overflow:hidden;background:var(--mainsoft);color:var(--main);font-weight:500;font-size:15px;display:grid;place-items:center;padding:0}
+.media.many .pic{height:150px}
+.pic img{width:100%;height:100%;object-fit:cover;display:block}
+.media video{width:100%;max-height:420px;border-radius:8px;background:#000}
+.media .doc{grid-column:1/-1;display:flex;align-items:center;gap:10px;width:100%;min-height:50px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;text-align:start}
+.doc svg,.attach svg{width:22px;height:22px;flex:none;fill:none;stroke:var(--main);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.doc span{flex:1;min-width:0;overflow-wrap:anywhere}
+.attach{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:46px;border:1px dashed var(--main);border-radius:8px;color:var(--main);font-weight:500}
+.picked{display:flex;align-items:center;gap:10px;font-size:15px}
+.picked span{flex:1;min-width:0;overflow-wrap:anywhere}
+fieldset{border:0;padding:0;margin:0;display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+#viewer{max-width:none;width:100vw;height:100dvh;max-height:none;margin:0;border-radius:0;background:#000}
+#viewer img{width:100%;height:100%;object-fit:contain}
+#viewer button{position:absolute;top:calc(12px + env(safe-area-inset-top));inset-inline-end:12px;background:rgba(0,0,0,.65);color:#fff}
+@media(min-width:620px){.dots{flex-direction:column;flex-wrap:nowrap;font-size:12px}.dots u{width:100%;height:18px;line-height:18px;border-radius:3px;background:none;border-inline-start:4px solid var(--c);padding-inline-start:4px;text-align:start;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
 .install{background:var(--mainsoft);border-radius:10px;padding:14px 16px;margin-top:20px;display:grid;gap:8px}
 .install p{color:var(--ink)!important;margin:0}
 .code{font-size:22px;font-weight:700;letter-spacing:3px;direction:ltr;unicode-bidi:isolate}
@@ -111,11 +132,12 @@ textarea{min-height:110px;resize:vertical}
 <body>
 <div id="app"><p class="empty">Loading…</p></div>
 <dialog id="sheet"></dialog>
+<dialog id="viewer"></dialog>
 <div id="toast" role="status" hidden></div>
 
 <script>
 const ROLES = { project: ['Research project', '--blue'], msc: ['M.Sc.', '--green'], phd: ['Ph.D.', '--yellow'], postdoc: ['Postdoc', '--orange'], manager: ['Lab Manager', '--pink'], pi: ['PI', '--violet'] };
-const CATS = { dept: 'Department equipment booking', lab: 'Lab equipment booking', protocols: 'Protocols', slides: 'Presentations', other: 'Other links' };
+const CATS = { dept: 'Department equipment booking', protocols: 'Protocols', slides: 'Presentations', other: 'Other links' };
 const STATUS = { open: ['Open', '--yellow'], progress: ['In progress', '--blue'], ordered: ['Ordered', '--violet'], done: ['Done', '--green'] };
 const TABS = {
   feed: ['Feed', 'M4 5h16v11H9l-5 4z'],
@@ -124,6 +146,7 @@ const TABS = {
   reports: ['Reports', 'M12 4 2.5 20h19zM12 10v4M12 17v.1'],
   team: ['Team', 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 6M18 14a6.5 6.5 0 0 1 3.5 6'],
 };
+const COLORS = ['#7c5cc4', '#d1457a', '#3f9142', '#c77700'];
 const KEY = 'lab-app-token';
 const API = 'https://script.google.com/macros/s/AKfycbw9D9MOlBRiq8hov4oxbmunpx-zOzKCYr6vl9T1QxPNtICgbTCkSB7a-RckVus7lC4Chw/exec';
 const $ = id => document.getElementById(id);
@@ -131,7 +154,7 @@ let S = null, tab = TABS[location.hash.slice(1)] ? location.hash.slice(1) : 'fee
 let token = read();
 
 function read() { try { return localStorage.getItem(KEY) || ''; } catch (e) { return ''; } }
-function save(t) { token = t; try { t ? localStorage.setItem(KEY, t) : localStorage.removeItem(KEY); } catch (e) {} }
+function save(t) { token = t; if (!t) { loaded.clear(); if (window.caches) caches.delete('lab-files').catch(() => {}); } try { t ? localStorage.setItem(KEY, t) : localStorage.removeItem(KEY); } catch (e) {} }
 
 function el(tag, props, ...kids) {
   const n = document.createElement(tag);
@@ -155,7 +178,7 @@ const tape = ([text, color]) => { const t = el('span', { class: 'tape', dir: 'au
 async function call(action, payload) {
   let r;
   // Only loading is retried. Repeating a post or a report could save it twice.
-  for (let left = action === 'info' || action === 'state' ? 2 : 0; !r; left--) {
+  for (let left = ['info', 'state', 'file', 'part', 'startFile'].includes(action) ? 2 : 0; !r; left--) {
     try {
       const res = await fetch(API, { method: 'POST', credentials: 'omit', body: JSON.stringify({ action, token, payload: payload || {} }) });
       r = await res.json();
@@ -218,12 +241,12 @@ async function act(action, payload, done) {
   } catch (e) { toast(e.message); return false; } finally { busy = false; }
 }
 /** כפתור מחיקה: לחיצה ראשונה מבקשת אישור, שנייה מוחקת. */
-function del(action, payload, label) {
+function del(action, payload, label, confirm, done) {
   let armed = false;
   const b = el('button', { type: 'button', class: 'quiet danger', onclick: async () => {
-    if (!armed) { armed = true; b.textContent = 'Delete? Tap again'; setTimeout(() => { armed = false; b.textContent = label || 'Delete'; }, 3500); return; }
+    if (!armed) { armed = true; b.textContent = confirm || 'Delete? Tap again'; setTimeout(() => { armed = false; b.textContent = label || 'Delete'; }, 3500); return; }
     b.disabled = true;
-    if (!await act(action, payload, 'Deleted')) b.disabled = false;
+    if (!await act(action, payload, done || 'Deleted')) b.disabled = false;
   } }, label || 'Delete');
   return b;
 }
@@ -264,6 +287,144 @@ function sheet(title, kids, button, action, map, done) {
   $('sheet').showModal();
   return f;
 }
+
+/* ---- Photos, videos and files ---- */
+const CLIP = 'M20 11.5 12 19.5a5 5 0 0 1-7-7l8.5-8.5a3.3 3.3 0 0 1 4.7 4.7l-8.4 8.4a1.7 1.7 0 0 1-2.4-2.4l7.6-7.6';
+const PAGE = 'M6 3h8l4 4v14H6zM14 3v4h4';
+const size = n => n < 1048576 ? Math.max(1, Math.round(n / 1024)) + ' KB' : (n / 1048576).toFixed(1) + ' MB';
+const isImage = f => /^image\/(jpeg|png|gif|webp)$/.test(f.type), isVideo = f => /^video\//.test(f.type);
+
+/** Photos are resized before upload, so they load quickly on a phone. */
+async function shrink(file) {
+  if (!/^image\//.test(file.type) || /gif|svg/.test(file.type)) return file;
+  try {
+    const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
+    const k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+    const c = el('canvas', { width: Math.round(bmp.width * k), height: Math.round(bmp.height * k) });
+    const x = c.getContext('2d');
+    x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(bmp, 0, 0, c.width, c.height);
+    const blob = await new Promise(done => c.toBlob(done, 'image/jpeg', 0.82));
+    if (!blob || (k === 1 && blob.size >= file.size && isImage(file))) return file;
+    return new File([blob], file.name.replace(/\.\w+$/, '') + '.jpg', { type: 'image/jpeg' });
+  } catch (e) { return file; }
+}
+const toBase64 = blob => new Promise((done, fail) => {
+  const r = new FileReader();
+  r.onload = () => done(r.result.slice(r.result.indexOf(',') + 1)); r.onerror = () => fail(new Error('The file could not be read.'));
+  r.readAsDataURL(blob);
+});
+function picker() {
+  const items = [], list = el('div', {}), field = el('input', { type: 'file', multiple: true, hidden: true });
+  const show = () => list.replaceChildren(...items.map(i => el('div', { class: 'picked' }, el('span', { dir: 'auto' }, i.file.name),
+    i.note = el('b', { class: 'meta' }, i.id ? 'Uploaded' : size(i.file.size)),
+    el('button', { type: 'button', class: 'quiet danger', onclick: () => { items.splice(items.indexOf(i), 1); show(); } }, 'Remove'))));
+  field.addEventListener('change', () => {
+    for (const file of field.files) {
+      if (items.length >= 5) { toast('You can add up to 5 files.'); break; }
+      if (file.size > 50 * 1048576 && !/^image\//.test(file.type)) { toast(file.name + ' is larger than 50 MB.'); continue; }
+      items.push({ file });
+    }
+    field.value = ''; show();
+  });
+  return {
+    node: el('div', {}, field, list, el('button', { type: 'button', class: 'attach', onclick: () => field.click() }, icon(CLIP), 'Add photo, video or file')),
+    async upload() {
+      const here = list, stop = () => { if (!here.isConnected || !$('sheet').open) throw new Error('Cancelled'); };
+      for (const i of [...items]) {
+        if (i.id) continue;
+        i.note.textContent = 'Preparing…';
+        const file = await shrink(i.file);
+        const start = await call('startFile', { name: file.name.slice(-200) || 'file', type: file.type, size: file.size });
+        for (let n = 0; n < start.parts; n++) {
+          stop();
+          i.note.textContent = Math.round(100 * n / start.parts) + '%';
+          await call('part', { id: start.id, part: n, data: await toBase64(file.slice(n * start.partSize, (n + 1) * start.partSize)) });
+        }
+        i.id = start.id; i.note.textContent = 'Uploaded';
+      }
+      stop();
+      return items.map(i => i.id);
+    },
+  };
+}
+/** id -> Promise of { blob, url }. Photos are also kept on the device until sign-out. */
+const loaded = new Map();
+let slots = 3; const queue = [];
+async function slot(work) {
+  if (slots > 0) slots--; else await new Promise(go => queue.push(go));
+  try { return await work(); } finally { const next = queue.shift(); next ? next() : slots++; }
+}
+function getFile(f, progress) {
+  if (!loaded.has(f.id)) {
+    const job = slot(async () => {
+      const store = isImage(f) && window.caches ? await caches.open('lab-files').catch(() => null) : null;
+      const hit = store && await store.match('file-' + f.id);
+      let blob = hit && await hit.blob();
+      if (!blob) {
+        const parts = [];
+        for (let n = 0; n < f.parts; n++) {
+          if (progress) progress(Math.round(100 * n / f.parts));
+          const r = await call('file', { id: f.id, part: n });
+          parts.push(Uint8Array.from(atob(r.data), c => c.charCodeAt(0)));
+        }
+        blob = new Blob(parts, { type: isImage(f) || isVideo(f) ? f.type : 'application/octet-stream' });
+        if (store) store.put('file-' + f.id, new Response(blob)).catch(() => {});
+      }
+      return { blob, url: URL.createObjectURL(blob) };
+    });
+    job.catch(() => loaded.delete(f.id));
+    loaded.set(f.id, job);
+  }
+  return loaded.get(f.id);
+}
+const watcher = new IntersectionObserver(list => list.forEach(x => { if (x.isIntersecting) { watcher.unobserve(x.target); x.target.load(); } }), { rootMargin: '300px' });
+function picture(f) {
+  const b = el('button', { type: 'button', class: 'pic', 'aria-label': 'Photo: ' + f.name }, 'Loading photo…');
+  let ready = null;
+  b.load = async () => {
+    try { ready = await getFile(f); b.replaceChildren(el('img', { src: ready.url, alt: f.name })); } catch (e) { b.textContent = 'Tap to load the photo'; }
+  };
+  b.addEventListener('click', () => {
+    if (!ready) return b.load();
+    $('viewer').replaceChildren(el('img', { src: ready.url, alt: f.name }), el('button', { class: 'btn', onclick: () => $('viewer').close() }, 'Close'));
+    $('viewer').showModal();
+  });
+  watcher.observe(b);
+  return b;
+}
+function video(f) {
+  const b = el('button', { type: 'button', class: 'video' }, '▶ Play video (' + size(f.size) + ')');
+  b.addEventListener('click', async () => {
+    b.disabled = true; b.textContent = 'Loading video…';
+    try {
+      const { url } = await getFile(f, n => { b.textContent = 'Loading video… ' + n + '%'; });
+      const v = el('video', { src: url, controls: true, playsinline: true });
+      v.addEventListener('error', () => { v.replaceWith(doc(f)); toast('This device cannot play the video, but you can download it.'); });
+      b.replaceWith(v); v.play().catch(() => {});
+    } catch (e) { b.disabled = false; b.textContent = 'Tap to try again'; toast(e.message); }
+  });
+  return b;
+}
+/** First tap downloads, second tap opens: phones only allow opening a file straight from a tap. */
+function doc(f) {
+  let ready = null;
+  const note = el('b', { class: 'meta' }, size(f.size));
+  const b = el('button', { type: 'button', class: 'doc' }, icon(PAGE), el('span', { dir: 'auto' }, f.name), note);
+  const open = () => {
+    const file = new File([ready.blob], f.name, { type: f.type });
+    if (ios && navigator.canShare && navigator.canShare({ files: [file] })) navigator.share({ files: [file] }).catch(() => {});
+    else { const a = el('a', { href: ready.url, download: f.name }); document.body.append(a); a.click(); a.remove(); }
+  };
+  b.addEventListener('click', async () => {
+    if (ready) return open();
+    b.disabled = true; note.textContent = 'Loading…';
+    try { ready = await getFile(f, n => { note.textContent = n + '%'; }); note.textContent = 'Tap to open'; if (!ios) open(); } catch (e) { note.textContent = 'Try again'; toast(e.message); }
+    b.disabled = false;
+  });
+  return b;
+}
+const media = files => files.length > 0 && el('div', { class: 'media' + (files.filter(isImage).length > 1 ? ' many' : '') },
+  files.map(f => isImage(f) ? picture(f) : isVideo(f) ? video(f) : doc(f)));
 
 /* ---- כניסה ---- */
 let labName = '';
@@ -327,14 +488,26 @@ function who(id, when) {
 /* ---- מסכים ---- */
 const VIEWS = {
   feed: {
-    add: ['New post', () => sheet('New post', [
-      area('What’s new?', 'text', { maxlength: 4000 }),
-      S.me.manager && check('Pin to the top of the feed', 'pinned'),
-      S.me.manager && check('Also email the whole lab', 'email'),
-    ], 'Post', 'addPost', null, 'Posted')],
+    add: ['New post', () => {
+      const files = picker();
+      const groups = el('fieldset', { hidden: true, 'aria-label': 'Groups' }, Object.keys(ROLES).map(k => check(ROLES[k][0], 'to_' + k)));
+      const f = sheet('New post', [
+        area('What’s new?', 'text', { maxlength: 4000 }), files.node,
+        select('Who can see it', 'who', { all: 'Everyone in the lab', some: 'Only some groups' }), groups,
+        S.me.manager && check('Pin to the top of the feed', 'pinned'),
+        S.me.manager && check('Also email everyone who can see it', 'email'),
+      ], 'Post', 'addPost', async v => {
+        const audience = v.who === 'some' ? Object.keys(ROLES).filter(k => v['to_' + k]) : [];
+        if (v.who === 'some' && !audience.length) throw new Error('Choose at least one group.');
+        return { text: v.text, pinned: v.pinned, email: v.email, audience, files: await files.upload() };
+      }, 'Posted');
+      f.elements.who.addEventListener('change', () => { groups.hidden = f.elements.who.value !== 'some'; });
+    }],
     body: () => S.posts.length ? S.posts.map(p => el('article', { class: 'card' + (p.pinned ? ' pinned' : '') },
       p.pinned && el('div', { class: 'meta' }, 'Pinned'),
-      who(p.userId, p.created), el('div', { class: 'text', dir: 'auto' }, p.text),
+      who(p.userId, p.created),
+      p.audience && el('div', { class: 'meta' }, 'Only for ' + p.audience.split(',').map(k => ROLES[k][0]).join(', ')),
+      p.text && el('div', { class: 'text', dir: 'auto' }, p.text), media(p.files),
       p.comments.length > 0 && el('div', { class: 'comments' }, p.comments.map(c => el('div', { class: 'comment' },
         el('span', {}, el('b', {}, person(c.userId).name + ': '), c.text), mine(c) && del('deleteComment', { id: c.id })))),
       el('div', { class: 'acts' },
@@ -373,14 +546,18 @@ const VIEWS = {
         for (let i = 0; i < 366 && ymd(d) <= last; i++, d.setDate(d.getDate() + 1)) (days[ymd(d)] = days[ymd(d)] || []).push(e);
       }
       for (const k in days) days[k].sort((a, b) => (b.allDay ? 1 : 0) - (a.allDay ? 1 : 0) || (a.start < b.start ? -1 : 1));
+      const booked = {};
+      for (const b of S.bookings) (booked[b.day] = booked[b.day] || {})[b.item] = b;
+      const dot = (n, text) => { const u = el('u', {}, text || ''); u.style.setProperty('--c', COLORS[n % COLORS.length]); return u; };
       const go = n => { showDay(monthsAway(new Date(y, m + n, 1)) ? new Date(y, m + n, 1) : new Date()); draw(); };
       const arrow = (n, name, d) => el('button', { class: 'icon', 'aria-label': name, disabled: away + n < -2 || away + n > 6, onclick: () => go(n) }, icon(d));
       const lead = calMonth.getDay(), size = Math.ceil((lead + new Date(y, m + 1, 0).getDate()) / 7) * 7;
       const cells = Array.from({ length: size }, (_, i) => {
         const d = new Date(y, m, 1 - lead + i), k = ymd(d), list = days[k] || [];
         return el('button', { class: 'day' + (d.getMonth() !== m ? ' out' : '') + (k === today ? ' today' : '') + (k === calDay ? ' sel' : ''),
-          'aria-pressed': String(k === calDay), 'aria-label': dayName(k) + ', events: ' + list.length, onclick: () => { showDay(d); draw(); } },
-          el('i', {}, String(d.getDate())), list.slice(0, 3).map(e => el('em', { class: e.allDay ? 'all' : '' }, e.title)));
+          'aria-pressed': String(k === calDay), 'aria-label': dayName(k) + ', events: ' + list.length + ', equipment booked: ' + Object.keys(booked[k] || {}).join(', '), onclick: () => { showDay(d); draw(); } },
+          el('i', {}, String(d.getDate())), list.slice(0, 3).map(e => el('em', { class: e.allDay ? 'all' : '' }, e.title)),
+          booked[k] && el('s', { class: 'dots' }, S.equipment.map((name, n) => booked[k][name] && dot(n, person(booked[k][name].userId).name + ' · ' + name))));
       });
       const chosen = days[calDay] || [];
       return [
@@ -389,6 +566,22 @@ const VIEWS = {
         el('div', { class: 'grid' }, ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(n => el('span', { class: 'wd' }, n)), cells),
         calDay !== today && el('button', { class: 'quiet', onclick: () => { showDay(new Date()); draw(); } }, 'Back to today'),
         el('h2', {}, dayName(calDay)),
+        el('div', { class: 'list' }, S.equipment.map((name, n) => {
+          const b = (booked[calDay] || {})[name];
+          return el('div', { class: 'row eq' }, dot(n), el('div', { class: 'grow' }, el('b', {}, name),
+            el('div', { class: 'meta' }, b ? 'Booked by ' + person(b.userId).name : calDay < today ? 'Not booked' : 'Free')),
+            b ? mine(b) && del('unbook', { id: b.id }, 'Cancel', 'Tap again to cancel', 'Booking cancelled')
+              : calDay >= today && el('button', { class: 'quiet', onclick: async e => {
+                const t = e.currentTarget; t.disabled = true; t.textContent = 'Booking…';
+                if (!await act('book', { item: name, from: calDay }, name + ' is booked for you')) refresh();
+                t.disabled = false; t.textContent = 'Book';
+              } }, 'Book'));
+        })),
+        calDay >= today && el('button', { class: 'quiet', onclick: () => sheet('Book equipment for several days', [
+          select('Equipment', 'item', Object.fromEntries(S.equipment.map(n => [n, n]))),
+          el('div', { class: 'pair' }, input('From', 'from', { type: 'date', value: calDay }), input('Until', 'to', { type: 'date', value: calDay })),
+        ], 'Book', 'book', v => { if (v.from) showDay(fromYmd(v.from)); return v; }, 'Booked') }, 'Book several days'),
+        el('h2', {}, 'Events'),
         !chosen.length ? el('p', { class: 'meta' }, 'No events on this day.') : el('div', { class: 'list' }, chosen.map(e => el('div', { class: 'row' },
         el('div', { class: 'time' }, e.allDay ? 'All day' : [hm(e.start), el('div', { class: 'meta' }, 'until ' + hm(e.end))]),
         el('div', { class: 'grow' }, el('b', {}, e.title),
@@ -417,10 +610,10 @@ const VIEWS = {
   },
 
   reports: {
-    add: ['New report', () => sheet('New report', [
+    add: ['New report', () => { const files = picker(); sheet('New report', [
       select('Type', 'kind', { shortage: 'Shortage', fault: 'Fault' }), input('Item or equipment', 'item', { maxlength: 120 }),
-      area('Details', 'details', { maxlength: 2000, placeholder: 'Quantity, catalog no., what happened, where' }), check('Urgent: also email the Lab Manager and PI', 'urgent'),
-    ], 'Send report', 'addReport', null, 'Report sent')],
+      area('Details', 'details', { maxlength: 2000, placeholder: 'Quantity, catalog no., what happened, where' }), files.node, check('Urgent: also email the Lab Manager and PI', 'urgent'),
+    ], 'Send report', 'addReport', async v => ({ ...v, files: await files.upload() }), 'Report sent'); }],
     body: () => {
       const list = S.reports.filter(r => reportFilter === 'done' ? r.status === 'done' : r.status !== 'done');
       list.sort((a, b) => (b.urgent ? 1 : 0) - (a.urgent ? 1 : 0));
@@ -429,7 +622,7 @@ const VIEWS = {
         list.length ? list.map(r => el('article', { class: 'card' },
           el('div', { class: 'who' }, el('b', {}, (r.kind === 'fault' ? 'Fault: ' : 'Shortage: '), el('bdi', {}, r.item)), tape(STATUS[r.status]),
             r.urgent && r.status !== 'done' && el('b', { class: 'err' }, 'Urgent')),
-          r.details && el('div', { class: 'text', dir: 'auto' }, r.details),
+          r.details && el('div', { class: 'text', dir: 'auto' }, r.details), media(r.files),
           r.note && el('div', { class: 'text' }, el('b', {}, 'Update: '), r.note),
           el('div', { class: 'meta' }, person(r.userId).name + ' · ' + ago(r.created)),
           el('div', { class: 'acts' },
