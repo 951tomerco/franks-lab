@@ -154,10 +154,16 @@ const tape = ([text, color]) => { const t = el('span', { class: 'tape', dir: 'au
 
 async function call(action, payload) {
   let r;
-  try {
-    const res = await fetch(API, { method: 'POST', credentials: 'omit', body: JSON.stringify({ action, token, payload: payload || {} }) });
-    r = await res.json();
-  } catch (e) { throw new Error('No response from the server. Check your connection and try again.'); }
+  // Only loading is retried. Repeating a post or a report could save it twice.
+  for (let left = action === 'info' || action === 'state' ? 2 : 0; !r; left--) {
+    try {
+      const res = await fetch(API, { method: 'POST', credentials: 'omit', body: JSON.stringify({ action, token, payload: payload || {} }) });
+      r = await res.json();
+    } catch (e) {
+      if (left <= 0) throw new Error('No response from the server. Check your connection and try again.');
+      await new Promise(done => setTimeout(done, 700));
+    }
+  }
   if (r.ok) return r;
   if (r.auth) { save(''); S = null; $('sheet').close(); gate('login'); }
   throw new Error(r.error || 'Something went wrong. Please try again.');
@@ -262,7 +268,7 @@ function sheet(title, kids, button, action, map, done) {
 /* ---- כניסה ---- */
 let labName = '';
 function gate(mode, data) {
-  const kids = [el('div', {}, el('h1', {}, labName || 'Lab app'))];
+  const kids = [el('div', {}, el('h1', {}, labName || 'Franks lab'))];
   if (mode === 'login') {
     kids[0].append(el('p', {}, 'Sign in with a code sent to your email. No password needed.'));
     kids.push(form([input('Email', 'email', { type: 'email', dir: 'ltr', autocomplete: 'email' })], 'Send code',
