@@ -110,8 +110,15 @@ textarea{min-height:110px;resize:vertical}
 .media{display:grid;gap:6px;margin:10px 0}
 .media.many{grid-template-columns:1fr 1fr}
 .media .pic,.media .video{width:100%;height:240px;border-radius:8px;overflow:hidden;background:var(--mainsoft);color:var(--main);font-weight:500;font-size:15px;display:grid;place-items:center;padding:0}
-.media.many .pic{height:150px}
-.pic img{width:100%;height:100%;object-fit:cover;display:block}
+.media.many{align-items:center}
+.media .pic.ready{height:auto;background:none}
+.pic img{display:block;max-width:100%;max-height:75vh;width:auto;height:auto;border-radius:8px}
+.reacts{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 2px}
+.reacts button{min-height:36px;padding:0 11px;border:1px solid var(--line);border-radius:18px;font-size:15px;font-weight:500}
+.reacts button.me{background:var(--mainsoft);border-color:var(--main)}
+.emojis{display:flex;justify-content:space-between;margin:4px 0;border:1px solid var(--line);border-radius:10px;padding:2px 6px}
+.emojis button{width:44px;height:46px;font-size:25px;border-radius:8px}
+.emojis button.me{background:var(--mainsoft)}
 .media video{width:100%;max-height:420px;border-radius:8px;background:#000}
 .media .doc{grid-column:1/-1;display:flex;align-items:center;gap:10px;width:100%;min-height:50px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;text-align:start}
 .doc svg,.attach svg{width:22px;height:22px;flex:none;fill:none;stroke:var(--main);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
@@ -382,7 +389,7 @@ function picture(f) {
   const b = el('button', { type: 'button', class: 'pic', 'aria-label': 'Photo: ' + f.name }, 'Loading photo…');
   let ready = null;
   b.load = async () => {
-    try { ready = await getFile(f); b.replaceChildren(el('img', { src: ready.url, alt: f.name })); } catch (e) { b.textContent = 'Tap to load the photo'; }
+    try { ready = await getFile(f); b.replaceChildren(el('img', { src: ready.url, alt: f.name })); b.classList.add('ready'); } catch (e) { b.textContent = 'Tap to load the photo'; }
   };
   b.addEventListener('click', () => {
     if (!ready) return b.load();
@@ -485,6 +492,29 @@ function who(id, when) {
   return el('div', { class: 'who' }, el('b', {}, p.name), ROLES[p.role] && tape(ROLES[p.role]), when && el('span', { class: 'meta' }, ago(when)));
 }
 
+/* ---- Reactions ---- */
+let reacting = '';
+const myReaction = p => (p.reactions.find(r => r.userId === S.me.id) || {}).emoji;
+async function react(p, emoji) {
+  if (busy) return;
+  const same = myReaction(p) === emoji;
+  p.reactions = p.reactions.filter(r => r.userId !== S.me.id);
+  if (!same) p.reactions.push({ userId: S.me.id, emoji });
+  reacting = ''; draw();
+  if (!await act('react', { postId: p.id, emoji })) refresh();
+}
+function whoReacted(p) {
+  const list = S.emojis.map(e => [e, p.reactions.filter(r => r.emoji === e)]).filter(x => x[1].length);
+  $('sheet').replaceChildren(el('form', { method: 'dialog' }, el('h2', {}, 'Reactions'),
+    el('div', { class: 'list' }, list.map(([e, rs]) => rs.map(r => el('div', { class: 'row' }, el('div', { class: 'grow' }, who(r.userId)), el('span', { style: 'font-size:22px' }, e))))),
+    el('button', { class: 'btn alt' }, 'Close')));
+  $('sheet').showModal();
+}
+const reactions = p => p.reactions.length > 0 && el('div', { class: 'reacts' }, S.emojis.map(e => {
+  const n = p.reactions.filter(r => r.emoji === e).length;
+  return n > 0 && el('button', { type: 'button', class: myReaction(p) === e ? 'me' : '', 'aria-label': e + ' ' + n + ', see who reacted', onclick: () => whoReacted(p) }, e + ' ' + n);
+}));
+
 /* ---- מסכים ---- */
 const VIEWS = {
   feed: {
@@ -507,10 +537,12 @@ const VIEWS = {
       p.pinned && el('div', { class: 'meta' }, 'Pinned'),
       who(p.userId, p.created),
       p.audience && el('div', { class: 'meta' }, 'Only for ' + p.audience.split(',').map(k => ROLES[k][0]).join(', ')),
-      p.text && el('div', { class: 'text', dir: 'auto' }, p.text), media(p.files),
+      p.text && el('div', { class: 'text', dir: 'auto' }, p.text), media(p.files), reactions(p),
+      reacting === p.id && el('div', { class: 'emojis' }, S.emojis.map(e => el('button', { type: 'button', class: myReaction(p) === e ? 'me' : '', 'aria-label': 'React with ' + e, onclick: () => react(p, e) }, e))),
       p.comments.length > 0 && el('div', { class: 'comments' }, p.comments.map(c => el('div', { class: 'comment' },
         el('span', {}, el('b', {}, person(c.userId).name + ': '), c.text), mine(c) && del('deleteComment', { id: c.id })))),
       el('div', { class: 'acts' },
+        el('button', { class: 'quiet', 'aria-expanded': String(reacting === p.id), onclick: () => { reacting = reacting === p.id ? '' : p.id; draw(); } }, 'React'),
         el('button', { class: 'quiet', onclick: () => sheet('Reply to ' + person(p.userId).name, area('Reply', 'text', { maxlength: 1500 }), 'Send', 'addComment', v => ({ postId: p.id, text: v.text }), 'Reply added') }, 'Reply'),
         S.me.manager && el('button', { class: 'quiet', onclick: () => act('pinPost', { id: p.id }) }, p.pinned ? 'Unpin' : 'Pin'),
         mine(p) && del('deletePost', { id: p.id }))))
