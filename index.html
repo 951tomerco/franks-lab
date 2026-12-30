@@ -119,6 +119,9 @@ textarea{min-height:110px;resize:vertical}
 .preview div{padding:10px 12px;display:grid;gap:2px;overflow-wrap:anywhere}
 .preview b{font-weight:600;line-height:1.35}
 .preview p{margin:0;font-size:14px;color:var(--soft);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.preview.plain{display:flex;align-items:center}
+.preview.plain img{width:36px;height:36px;margin-inline-start:12px;background:none;flex:none}
+.preview.plain div{min-width:0}
 .preview small{font-size:13px;color:var(--soft)}
 .reacts{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 2px}
 .reacts button{min-height:36px;padding:0 11px;border:1px solid var(--line);border-radius:18px;font-size:15px;font-weight:500}
@@ -520,6 +523,12 @@ function rich(text) {
   return out;
 }
 function previewCard(v) {
+  if (v.plain) {
+    const pic = el('img', { src: 'https://www.google.com/s2/favicons?sz=128&domain=' + encodeURIComponent(v.site), alt: '', referrerpolicy: 'no-referrer' });
+    pic.addEventListener('error', () => pic.remove());
+    return el('a', { class: 'preview plain', href: v.url, target: '_blank', rel: 'noopener noreferrer' }, pic,
+      el('div', {}, el('b', {}, v.title), v.description && el('p', { dir: 'auto' }, v.description)));
+  }
   const img = v.image && el('img', { src: v.image, alt: '', loading: 'lazy', referrerpolicy: 'no-referrer' });
   if (img) img.addEventListener('error', () => img.remove());
   return el('a', { class: 'preview', href: v.url, target: '_blank', rel: 'noopener noreferrer' }, img,
@@ -532,10 +541,12 @@ function previewer() {
   const load = u => {
     url = u; shown = null;
     node.replaceChildren(el('div', { class: 'meta' }, 'Loading link preview…'));
-    work = call('preview', { url: u }).then(r => r.preview, () => null).then(v => {
+    let failed = false;
+    work = Promise.race([call('preview', { url: u }), new Promise((ok, no) => setTimeout(no, 20000))]).then(r => r.preview, () => { failed = true; return null; }).then(v => {
       if (url !== u) return;
       shown = v;
-      node.replaceChildren(...(v ? [previewCard(v), el('button', { type: 'button', class: 'quiet danger', onclick: () => { hidden.add(u); url = ''; shown = null; node.replaceChildren(); } }, 'Remove preview')] : []));
+      node.replaceChildren(...(v ? [previewCard(v), el('button', { type: 'button', class: 'quiet danger', onclick: () => { hidden.add(u); url = ''; shown = null; node.replaceChildren(); } }, 'Remove preview')]
+        : [el('div', { class: 'meta' }, failed ? 'The preview did not load. The link will still work.' : 'No preview for this link. The link will still work.')]));
     });
   };
   const look = text => {
